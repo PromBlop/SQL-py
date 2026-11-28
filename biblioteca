@@ -1,0 +1,183 @@
+import sqlite3
+
+# Começo
+conex = sqlite3.connect("biblioteca.db")
+cu = conex.cursor()
+
+# Tabelas
+cu.execute("""
+    create table if not exists alunos (
+        id integer primary key autoincrement,
+        nome varchar(100) not null,
+        idade int,
+        turma varchar(100)
+    );
+""")
+
+cu.execute("""
+    create table if not exists livros (
+        id integer primary key autoincrement,
+        titulo varchar(100) not null,
+        autor varchar(100) not null,
+        ano_public int,
+        categoria varchar(100)
+    );
+""")
+
+# Inserir dados
+alunos_lista = (
+    ("Babichico", 16, "mecanico"),
+    ("Popoteu", 14, "filosofia"),
+    ("Volos de Minocos", 15, "filosofia"),
+    ("Picasso D'Aço", 16, "artes visuais"),
+    ("Zeca Gadinho", 16, "matematica")
+)
+
+cu.executemany("""
+    insert into alunos (nome, idade, turma) 
+    values (?, ?, ?)
+""", alunos_lista)
+
+# 2º tabela
+livros_lista = (
+    ("Manual de tecnologia automotiva", "Robert Bosch", 2005, "tecnico"),
+    ("A republica", "Platão", -375, "dialogo filosofico"),
+    ("Ser e Tempo", "Martin Heidegger", 1927, "filosofia"),
+    ("Cem anos de solidao", "Gabriel Garcia Marquez", 1967, "romance"),
+    ("Memorias postumas de bras cubas", "Machado de Assis", 1881, "romance"),
+    ("O homem que calculava", "Malba Tahan", 1938, "romance"),
+    ("O ultimo teorema de fermat", "Simon Singh", 1997, "teoria dos numeros"),
+    ("Van Gogh: A vida", "Gregory White e Steven Naifeh", 1977, "Biografia"),
+    ("Teoria da vanguarda", "Peter Burger", 1970, "historia"),
+    ("A historia da arte", "Ernst Gombrich", 1950, "historia")
+)
+
+cu.executemany("""
+    insert into livros (titulo, autor, ano_public, categoria) 
+    values (?, ?, ?, ?)
+""", livros_lista)
+
+conex.commit()
+
+# Selecionar etapa 6 e 7
+cu.execute("select * from alunos")
+
+alunos = cu.fetchall()
+
+for alunos in alunos:
+    print(alunos)
+    
+# 2º tabela
+cu.execute("select * from livros")
+
+livros = cu.fetchall()
+
+for livros in livros:
+    print(livros)
+
+# Condição etapa 8 e 9 
+cu.execute("""
+    select * from livros
+    where ano_public = ?           
+""", (2020,))
+
+livros_2020 = cu.fetchall()
+
+for livros in livros_2020:
+    print(livros)
+    
+# 2º condição
+cu.execute("""
+    select * from livros
+    where categoria = ?           
+""", ("romance",))
+
+livros = cu.fetchall()
+
+for livros in livros:
+    print(livros)
+    
+
+# Order by 
+cu.execute("select * from livros order by titulo asc")
+
+livros = cu.fetchall()
+
+for livros in livros:
+    print(livros)
+    
+
+# Atualização de dados etapa 11 e 12
+cu.execute(
+    "update alunos set turma = ? where id = ?",
+    ("filosofia", 1)
+)
+
+# 2º Atualização
+cu.execute(
+    "update livros set ano_public = ? where id = ?",
+    (1951, 10)
+)
+
+# Excluir dados etapa 13 e 14
+cu.execute(
+    "delete from alunos where id = ?",
+    (1,)
+)
+conex.commit()
+
+# 2º exclusão 
+cu.execute(
+    "delete from livros where id = ?",
+    (1,)
+)
+conex.commit()
+
+# Contar registros etapa 15
+cu.execute("select count(*) from livros")
+total_livros = cu.fetchone() [0]
+print(f"total de livros: {total_livros}")
+
+
+# Consultar ano de publicação etapa 16
+cu.execute("select min(ano_public), max(ano_public) from livros")
+result = cu.fetchone()
+
+antigo = result[0]
+recente = result[1]
+
+print(f"Livro mais antigo: {antigo}")
+print(f"Livro mais recente: {recente}")
+
+# Criar tabela etapa 17 -- pesquisado 
+cu.execute("pragma foreign_keys = on;")
+
+cu.execute("""
+    create table if not exists emprestimos (
+        id integer primary key autoincrement,
+        id_aluno integer not null,
+        id_livro integer not null,
+        data_empr text not null,
+        data_dev text,
+        foreign key (id_aluno) references alunos(id),
+        foreign key (id_livro) references livros(id)
+    );
+""")
+
+conex.commit()
+
+# Cadastrar os dados, no caso, inserir - etapa 18
+empres_lista = (
+    (1, 7, "2026-11-10", "2026-11-20"), 
+    (2, 2, "2026-11-15", "2026-11-25"), 
+    (3, 3, "2026-11-20", "2026-11-28"), 
+    (4, 8, "2026-11-22", "2026-11-30"), 
+    (5, 6, "2026-11-25", "2026-11-30")  
+)
+
+cu.executemany("""
+    insert into emprestimos (id_aluno, id_livro, data_empr, data_dev)
+    values (?, ?, ?, ?)
+""", empres_lista)
+
+conex.commit()
